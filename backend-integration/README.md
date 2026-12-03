@@ -22,10 +22,10 @@ The routes intentionally expose only published FAQs and their linked office deta
 
 ## Admin account management handoff
 
-The frontend calls \`GET /api/admin/users\` and \`POST /api/admin/users\`. The session's \`user\` object must include a server-derived \`role\` value of \`admin\` or \`staff\`; the UI only shows Accounts for admins, but that is not an authorization control. Both endpoints must independently require an admin.
+The frontend calls `GET /api/admin/users` and `POST /api/admin/users`. The session's `user` object must include a server-derived `role` value of `admin` or `staff`; the UI only shows Accounts for admins, but that is not an authorization control. Both endpoints must independently require an admin.
 
-Expected list response: \`{ "users": [{ "id": "...", "name": "...", "email": "...", "role": "staff", "createdAt": "..." }] }\`.
+Expected list response: `{ "users": [{ "id": "...", "name": "...", "email": "...", "role": "staff", "createdAt": "..." }] }`.
 
-Expected create request: \`{ "name": "...", "email": "...", "password": "..." }\`. The backend must validate input, create the account through Better Auth so its password is hashed, force \`role: "staff"\`, return a sanitized user record, and never accept a role from the request. Keep open sign-up disabled. Provision the first admin through a backend-only seed or database operation and decide how existing staff are classified. Apply and document any schema migration in the backend repository.
+Expected create request: `{ "name": "...", "email": "...", "password": "..." }`. The backend must validate input, create the account through Better Auth so its password is hashed, force `role: "staff"`, return a sanitized user record, and never accept a role from the request. Keep open sign-up disabled. Provision the first admin through a backend-only seed or database operation and decide how existing staff are classified. Apply and document any schema migration in the backend repository.
 
 Account management is not end-to-end until the backend developer implements the contract and tests admin, staff, duplicate-email, and unauthenticated requests.
