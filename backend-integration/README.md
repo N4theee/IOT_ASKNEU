@@ -22,10 +22,15 @@ The routes intentionally expose only published FAQs and their linked office deta
 
 ## Admin account management handoff
 
-The frontend calls `GET /api/admin/users` and `POST /api/admin/users`. The session's `user` object must include a server-derived `role` value of `admin` or `staff`; the UI only shows Accounts for admins, but that is not an authorization control. Both endpoints must independently require an admin.
+The frontend calls `GET /api/admin/users` and `POST /api/admin/users`. The session's `user` object must include a server-derived `role` value of `admin` or `user` (the frontend displays `user` as Staff); the UI only shows Accounts for admins, but that is not an authorization control. Both endpoints must independently require an admin.
 
-Expected list response: `{ "users": [{ "id": "...", "name": "...", "email": "...", "role": "staff", "createdAt": "..." }] }`.
+Expected list response: `{ "users": [{ "id": "...", "name": "...", "email": "...", "role": "user", "createdAt": "..." }] }`.
 
-Expected create request: `{ "name": "...", "email": "...", "password": "..." }`. The backend must validate input, create the account through Better Auth so its password is hashed, force `role: "staff"`, return a sanitized user record, and never accept a role from the request. Keep open sign-up disabled. Provision the first admin through a backend-only seed or database operation and decide how existing staff are classified. Apply and document any schema migration in the backend repository.
+Expected create request: `{ "name": "...", "email": "...", "password": "..." }`. The backend must validate input, create the account through Better Auth so its password is hashed, force `role: "user"`, return a sanitized user record, and never accept a role from the request. Keep open sign-up disabled. Provision the first admin through a backend-only seed or database operation and decide how existing staff are classified. Apply and document any schema migration in the backend repository.
 
 Account management is not end-to-end until the backend developer implements the contract and tests admin, staff, duplicate-email, and unauthenticated requests.
+
+
+Suggested fit for the current backend: add Better Auth's Admin plugin in \`server/authConfig.ts\`, apply its documented schema migration, and keep \`DISABLE_SIGNUP=true\`. The plugin provides server APIs for listing users and creating users; wrap those with \`GET /api/admin/users\` and \`POST /api/admin/users\` so the frontend's paths stay stable. Require an authenticated admin in these handlers and pass request headers into \`auth.api.listUsers\` / \`auth.api.createUser\`. Better Auth defaults to roles \`admin\` and \`user\`, which match this UI's behavior (the UI labels \`user\` as Staff).
+
+Bootstrap the first admin with a backend-owner-controlled one-time admin creation/role assignment after migration. Never grant admin based on the first registration or a role value sent by the browser. For a small initial account list, use a bounded list query and return only id, name, email, role, and createdAt; Better Auth's list API is paginated.
