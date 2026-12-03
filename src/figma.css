@@ -18,3 +18,20 @@
   .figma-shell.sidebar-expanded aside{box-shadow:5px 0 14px #0002}
   @media(prefers-reduced-motion:reduce){.figma-shell aside{transition:none}}
 }
+
+@layer base {
+  .accounts-page .account-heading{margin-top:0}
+  .accounts-panel{padding-bottom:20px}
+  .account-toolbar{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:27px 28px}
+  .account-toolbar h2{font-size:20px;margin:0 0 5px;color:#343434}
+  .account-toolbar p{font-size:13px;margin:0;color:#686868}
+  .account-table{min-width:680px}
+  .account-table td{font-size:14px}
+  .account-table td:nth-child(2){overflow-wrap:anywhere}
+  .accounts-panel .empty{padding:46px 20px}
+  @media(max-width:700px){
+    .account-toolbar{align-items:flex-start;flex-direction:column;padding:18px}
+    .account-toolbar .add-button{width:100%}
+    .account-table{min-width:560px}
+  }
+}
