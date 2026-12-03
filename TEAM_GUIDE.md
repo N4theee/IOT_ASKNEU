@@ -120,10 +120,13 @@ The staff UI now supports an admin-only Accounts page, but it stays hidden until
 
 Implement the account-management contract in the separately maintained backend (`EmeterioF/askNEU`):
 
-- Return a server-derived `role` (`"admin"` or `"staff"`) in the authenticated user/session payload.
+- Return a server-derived `role` (`"admin"` or `"user"`; the UI labels non-admin accounts as Staff) in the authenticated user/session payload.
 - Add admin-only `GET /api/admin/users` returning `{ users: [{ id, name, email, role, createdAt }] }`.
 - Add admin-only `POST /api/admin/users` accepting `{ name, email, password }`. Create the account using Better Auth's supported server API so the password is hashed by the auth system; force the new account's role to `"staff"` on the server.
 - Reject non-admin requests with 403, malformed input with 400, duplicate email with 409, and never return password hashes or credentials.
 - Add an explicit way for the backend owner to designate the first administrator; do not trust a role sent by the browser. Keep public sign-up disabled.
 
 The FE repository's `backend-integration/README.md` records this contract. Until the backend is updated and the initial admin is provisioned, account management cannot be used end to end.
+
+
+Recommended backend implementation: enable Better Auth's Admin plugin in \`server/authConfig.ts\`, add its documented user/session schema fields and migration, then expose the frontend's two routes as thin Hono wrappers around \`auth.api.listUsers\` and \`auth.api.createUser\`. Use \`requireSession\` plus a server-side admin-role check; pass the incoming request headers to Better Auth. The create wrapper must ignore/reject any submitted role and always create the default \`user\` role. Keep the existing FAQ and office endpoints authenticated as they are unless the project adopts a broader role policy.
