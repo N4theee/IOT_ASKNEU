@@ -112,3 +112,18 @@ FAQ rows are native expandable details cards. Category/office/status filters and
 Publish/unpublish actions, publication status, timestamps, refresh controls and the kiosk testing link remain available alongside the new visual design. New FAQs remain unpublished unless Published is checked; the new-form button says Save FAQ rather than implying every save publishes. The office delete confirmation correctly names the office, correcting the copied FAQ wording in the screenshots. Remember me is sent as Better Auth's rememberMe flag; passwords are not saved by the application.
 
 Review desktop and narrow-screen layouts, sidebar expansion, accordion keyboard access, multi-select filters, save/cancel/delete dialogs, login field validation, and both remember-me settings. TypeScript and production build passed; browser visual review was blocked by a saved localhost browser permission. Authenticated CRUD should be retested with the development backend. These redesign changes are local until explicitly published.
+
+
+## Account management — backend handoff
+
+The staff UI now supports an admin-only Accounts page, but it stays hidden until the authenticated session includes \`user.role === "admin"\`. The browser check is for navigation only; the backend must enforce admin access on every account endpoint.
+
+Implement the account-management contract in the separately maintained backend (\`EmeterioF/askNEU\`):
+
+- Return a server-derived \`role\` (\`"admin"\` or \`"staff"\`) in the authenticated user/session payload.
+- Add admin-only \`GET /api/admin/users\` returning \`{ users: [{ id, name, email, role, createdAt }] }\`.
+- Add admin-only \`POST /api/admin/users\` accepting \`{ name, email, password }\`. Create the account using Better Auth's supported server API so the password is hashed by the auth system; force the new account's role to \`"staff"\` on the server.
+- Reject non-admin requests with 403, malformed input with 400, duplicate email with 409, and never return password hashes or credentials.
+- Add an explicit way for the backend owner to designate the first administrator; do not trust a role sent by the browser. Keep public sign-up disabled.
+
+The FE repository's \`backend-integration/README.md\` records this contract. Until the backend is updated and the initial admin is provisioned, account management cannot be used end to end.
