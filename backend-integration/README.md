@@ -31,6 +31,9 @@ Expected create request: `{ "name": "...", "email": "...", "password": "..." }`.
 Account management is not end-to-end until the backend developer implements the contract and tests admin, staff, duplicate-email, and unauthenticated requests.
 
 
-Suggested fit for the current backend: add Better Auth's Admin plugin in \`server/authConfig.ts\`, apply its documented schema migration, and keep \`DISABLE_SIGNUP=true\`. The plugin provides server APIs for listing users and creating users; wrap those with \`GET /api/admin/users\` and \`POST /api/admin/users\` so the frontend's paths stay stable. Require an authenticated admin in these handlers and pass request headers into \`auth.api.listUsers\` / \`auth.api.createUser\`. Better Auth defaults to roles \`admin\` and \`user\`, which match this UI's behavior (the UI labels \`user\` as Staff).
+Suggested fit for the current backend: add Better Auth's Admin plugin in `server/authConfig.ts`, apply its documented schema migration, and keep `DISABLE_SIGNUP=true`. The plugin provides server APIs for listing users and creating users; wrap those with `GET /api/admin/users` and `POST /api/admin/users` so the frontend's paths stay stable. Require an authenticated admin in these handlers and pass request headers into `auth.api.listUsers` / `auth.api.createUser`. Better Auth defaults to roles `admin` and `user`, which match this UI's behavior (the UI labels `user` as Staff).
 
 Bootstrap the first admin with a backend-owner-controlled one-time admin creation/role assignment after migration. Never grant admin based on the first registration or a role value sent by the browser. For a small initial account list, use a bounded list query and return only id, name, email, role, and createdAt; Better Auth's list API is paginated.
+
+
+The copyable backend source, migration, and rollout instructions are in [admin-account-management/README.md](admin-account-management/README.md). Merge those files into the backend repository before applying the migration.
