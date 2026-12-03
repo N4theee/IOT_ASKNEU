@@ -137,7 +137,7 @@ function Management({kind}: {kind: 'faqs' | 'offices'}) {
 }
 
 
-type ManagedAccount = { id: string; name: string; email: string; role: "admin" | "staff"; createdAt?: string }
+type ManagedAccount = { id: string; name: string; email: string; role: "admin" | "user"; createdAt?: string }
 function Accounts() {
   const [users, setUsers] = useState<ManagedAccount[]>([])
   const [loading, setLoading] = useState(true)
