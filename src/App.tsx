@@ -85,9 +85,9 @@ function Shell() {
       onKeyDown={e=>{if(e.key==='Escape'){setExpanded(false);e.stopPropagation()}}}>
       <button className="sidebar-brand" aria-label="Admin navigation" aria-expanded={expanded} aria-controls="staff-navigation"
         onClick={e=>{if(e.detail===0 || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) setExpanded(value=>!value)}}><Brand/><span className="sidebar-label"><strong>ADMIN</strong><small>Panel</small></span></button>
-    <nav id="staff-navigation" aria-label="Staff navigation"><NavLink to="/faqs" aria-label="FAQs" title="FAQs"><Icon name="chat"/><span className="sidebar-label">FAQs</span></NavLink><NavLink to="/offices" aria-label="Office" title="Office"><Icon name="office"/><span className="sidebar-label">Office</span></NavLink><NavLink to="/test" aria-label="Kiosk testing" title="Kiosk testing"><Icon name="kiosk"/><span className="sidebar-label">Kiosk testing</span></NavLink></nav>
-    <div className="sidebar-bottom"><div className="avatar">{(user.name || user.email).slice(0,1).toUpperCase()}</div><div className="sidebar-label"><strong>{user.name || 'Staff'}</strong><small title={user.email}>Staff</small></div><button onClick={logout} disabled={busy} aria-label="Sign out" title="Sign out"><Icon name="logout"/></button></div></aside>
-    <div className="workspace"><main className="content">{error && <Alert>{error}</Alert>}<Routes><Route path="/faqs" element={<Management kind="faqs" key="faqs"/>}/><Route path="/offices" element={<Management kind="offices" key="offices"/>}/><Route path="/test" element={<TestPage/>}/><Route path="*" element={<Navigate to="/faqs" replace/>}/></Routes></main></div>
+    <nav id="staff-navigation" aria-label="Staff navigation"><NavLink to="/faqs" aria-label="FAQs" title="FAQs"><Icon name="chat"/><span className="sidebar-label">FAQs</span></NavLink><NavLink to="/offices" aria-label="Office" title="Office"><Icon name="office"/><span className="sidebar-label">Office</span></NavLink><NavLink to="/test" aria-label="Kiosk testing" title="Kiosk testing"><Icon name="kiosk"/><span className="sidebar-label">Kiosk testing</span></NavLink>{user.role === "admin" && <NavLink to="/accounts" aria-label="Account management" title="Account management"><Icon name="users"/><span className="sidebar-label">Accounts</span></NavLink>}</nav>
+    <div className="sidebar-bottom"><div className="avatar">{(user.name || user.email).slice(0,1).toUpperCase()}</div><div className="sidebar-label"><strong>{user.name || 'Staff'}</strong><small title={user.email}>{user.role === "admin" ? "Administrator" : "Staff"}</small></div><button onClick={logout} disabled={busy} aria-label="Sign out" title="Sign out"><Icon name="logout"/></button></div></aside>
+    <div className="workspace"><main className="content">{error && <Alert>{error}</Alert>}<Routes><Route path="/faqs" element={<Management kind="faqs" key="faqs"/>}/><Route path="/offices" element={<Management kind="offices" key="offices"/>}/><Route path="/test" element={<TestPage/>}/><Route path="/accounts" element={user.role === "admin" ? <Accounts/> : <Navigate to="/faqs" replace/>}/><Route path="*" element={<Navigate to="/faqs" replace/>}/></Routes></main></div>
   </div>
 }
 
@@ -133,6 +133,86 @@ function Management({kind}: {kind: 'faqs' | 'offices'}) {
       {faqMode ? <><div className="form-grid"><label>Category *<input name="category" list="faq-categories" required maxLength={100} placeholder="Category name" defaultValue={item && isFaq(item)?item.category:''}/><datalist id="faq-categories">{[...new Set(rows.filter(isFaq).map(r=>r.category))].map(c=><option key={c} value={c}/>)}</datalist></label><label>Office<select name="officeId" defaultValue={item && isFaq(item)?item.officeId??'':''}><option value="">No office</option>{offices.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</select></label></div><label>Question *<input name="question" required maxLength={255} placeholder="Enter a question" defaultValue={item && isFaq(item)?item.question:''}/></label><label>Answer *<textarea name="answer" required rows={3} placeholder="Enter the approved answer" defaultValue={item && isFaq(item)?item.answer:''}/></label><label className="checkbox"><input type="checkbox" name="status" defaultChecked={!!(item && isFaq(item) && item.status)}/> Published</label><p className="caption">Unchecked FAQs stay unpublished and do not appear on the student kiosk.</p></> : <><label>Office Name *<input name="name" required maxLength={255} placeholder="Office name" defaultValue={item && !isFaq(item)?item.name:''}/></label><div className="form-grid office-form-grid"><label>Room *<input name="room" required maxLength={100} placeholder="Room 123" defaultValue={item && !isFaq(item)?item.room:''}/></label><label>Building *<input name="building" required maxLength={100} placeholder="Building name" defaultValue={item && !isFaq(item)?item.building:''}/></label><label>Hours *<input name="hours" required maxLength={255} placeholder="8:00 AM – 5:00 PM" defaultValue={item && !isFaq(item)?item.hours:''}/></label></div><label>Contact (optional)<input name="contact" maxLength={255} placeholder="Phone or email" defaultValue={item && !isFaq(item)?item.contact??'':''}/></label></>}
     </fieldset>{dialogError && <Alert>{dialogError}</Alert>}<footer className="modal-footer"><button type="button" disabled={busy} onClick={()=>setEdit(null)}>Cancel</button><button className="primary" disabled={busy}>{busy?'Saving…':edit==='new'?(faqMode?'Save FAQ':'Add Office'):'Submit'}</button></footer></form></Modal>}
     {remove && <Modal title={`Delete ${faqMode?'FAQ':'office'}`} variant="delete" close={()=>setRemove(null)} busy={busy}><div className="delete-symbol" aria-hidden="true">!</div><p className="delete-prompt">Are you sure you want to delete this {faqMode?'FAQ':'office'}<br/><strong>“{isFaq(remove)?remove.question:remove.name}”?</strong></p><p className="caption">This action cannot be undone.</p>{!faqMode && <p className="caption">Reassign any linked FAQs before deleting this office.</p>}{dialogError && <Alert>{dialogError}</Alert>}<footer className="modal-footer"><button disabled={busy} onClick={()=>setRemove(null)}>Cancel</button><button className="destructive" disabled={busy} onClick={()=>void deleteRecord()}>{busy?'Deleting…':'Delete'}</button></footer></Modal>}
+  </div>
+}
+
+
+type ManagedAccount = { id: string; name: string; email: string; role: "admin" | "staff"; createdAt?: string }
+function Accounts() {
+  const [users, setUsers] = useState<ManagedAccount[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState("")
+  const [notice, setNotice] = useState("")
+  const [showCreate, setShowCreate] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [dialogError, setDialogError] = useState("")
+
+  async function load() {
+    setLoading(true)
+    setError("")
+    try {
+      const { data } = await api.get<{ users: ManagedAccount[] }>("/admin/users")
+      setUsers(data.users)
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setLoading(false)
+    }
+  }
+  useEffect(() => { void load() }, [])
+
+  async function createAccount(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    if (busy) return
+    const form = e.currentTarget
+    const values = new FormData(form)
+    const payload = {
+      name: String(values.get("name") || "").trim(),
+      email: String(values.get("email") || "").trim(),
+      password: String(values.get("password") || ""),
+    }
+    if (!payload.name || !payload.email || payload.password.length < 8) {
+      setDialogError("Enter a name, a valid email, and a password with at least 8 characters.")
+      return
+    }
+    setBusy(true)
+    setDialogError("")
+    try {
+      const { data } = await api.post<{ user: ManagedAccount }>("/admin/users", payload)
+      setUsers(old => [data.user, ...old.filter(user => user.id !== data.user.id)])
+      setNotice("Staff account created.")
+      setShowCreate(false)
+      form.reset()
+    } catch (err) {
+      setDialogError(errorMessage(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return <div className="accounts-page">
+    <header className="office-heading account-heading"><h1>Account Management</h1><p>Create staff sign-in accounts for the AskNEU admin panel</p></header>
+    {notice && <Alert success>{notice}</Alert>}
+    {error && <Alert>{error} <button onClick={() => void load()} disabled={loading}>Refresh</button></Alert>}
+    <section className="management-body office-panel accounts-panel">
+      <div className="account-toolbar">
+        <div><h2>Staff accounts</h2><p>Only an administrator can create accounts.</p></div>
+        <button className="primary add-button" onClick={() => { setDialogError(""); setShowCreate(true) }}>+ Create account</button>
+      </div>
+      {loading ? <div className="empty" role="status">Loading accounts…</div> : error ? <div className="empty">Accounts could not be loaded.</div> : users.length === 0 ? <div className="empty"><h2>No staff accounts found</h2><p>Create an account to let a staff member sign in.</p></div> :
+        <div className="table-scroll"><table className="office-table account-table"><thead><tr><th>Name</th><th>Email</th><th>Access</th><th>Created</th></tr></thead><tbody>
+          {users.map(account => <tr key={account.id}><td>{account.name}</td><td>{account.email}</td><td><span className={"badge " + (account.role === "admin" ? "published" : "")}>{account.role === "admin" ? "Administrator" : "Staff"}</span></td><td>{account.createdAt ? new Date(account.createdAt).toLocaleDateString() : "—"}</td></tr>)}
+        </tbody></table></div>}
+      <footer className="design-list-footer"><span>{loading ? "Loading accounts" : users.length + " accounts"}</span><button onClick={() => void load()} disabled={loading}>Refresh</button></footer>
+    </section>
+    {showCreate && <Modal title="Create staff account" variant="create" icon="users" close={() => { if (!busy) setShowCreate(false) }} busy={busy}>
+      <form onSubmit={createAccount}><fieldset disabled={busy}>
+        <label>Full name *<input name="name" required maxLength={120} autoComplete="name" placeholder="Staff name"/></label>
+        <label>Email address *<input name="email" required type="email" maxLength={255} autoComplete="email" placeholder="name@neu.edu.ph"/></label>
+        <label>Password *<input name="password" required type="password" minLength={8} autoComplete="new-password" placeholder="At least 8 characters"/></label>
+        <p className="caption">New accounts receive staff access. The password is not shown again after creation.</p>
+      </fieldset>{dialogError && <Alert>{dialogError}</Alert>}<footer className="modal-footer"><button type="button" disabled={busy} onClick={() => setShowCreate(false)}>Cancel</button><button className="primary" disabled={busy}>{busy ? "Creating…" : "Create account"}</button></footer></form>
+    </Modal>}
   </div>
 }
 
