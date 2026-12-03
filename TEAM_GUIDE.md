@@ -129,4 +129,7 @@ Implement the account-management contract in the separately maintained backend (
 The FE repository's `backend-integration/README.md` records this contract. Until the backend is updated and the initial admin is provisioned, account management cannot be used end to end.
 
 
-Recommended backend implementation: enable Better Auth's Admin plugin in \`server/authConfig.ts\`, add its documented user/session schema fields and migration, then expose the frontend's two routes as thin Hono wrappers around \`auth.api.listUsers\` and \`auth.api.createUser\`. Use \`requireSession\` plus a server-side admin-role check; pass the incoming request headers to Better Auth. The create wrapper must ignore/reject any submitted role and always create the default \`user\` role. Keep the existing FAQ and office endpoints authenticated as they are unless the project adopts a broader role policy.
+Recommended backend implementation: enable Better Auth's Admin plugin in `server/authConfig.ts`, add its documented user/session schema fields and migration, then expose the frontend's two routes as thin Hono wrappers around `auth.api.listUsers` and `auth.api.createUser`. Use `requireSession` plus a server-side admin-role check; pass the incoming request headers to Better Auth. The create wrapper must ignore/reject any submitted role and always create the default `user` role. Keep the existing FAQ and office endpoints authenticated as they are unless the project adopts a broader role policy.
+
+
+The copyable backend patch and migration files are in [backend-integration/admin-account-management/README.md](backend-integration/admin-account-management/README.md). Merge them into the separate backend checkout; this repository branch does not deploy or modify EmeterioF/askNEU directly.
