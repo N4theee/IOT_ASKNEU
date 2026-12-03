@@ -1,0 +1,3 @@
+import { adminUsersRoutes } from './routes/admin/users.js'
+
+app.route('/api/admin', adminUsersRoutes)
