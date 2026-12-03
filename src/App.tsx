@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { NavLink, Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import { api, errorMessage, useSession, type FAQ, type Office, type User } from './api'
 
-function Modal({ title, children, close, busy = false, variant = 'create', icon = 'chat' }: { title: string; children: ReactNode; close: () => void; busy?: boolean; variant?: 'create' | 'edit' | 'delete'; icon?: 'chat' | 'office' }) {
+function Modal({ title, children, close, busy = false, variant = 'create', icon = 'chat' }: { title: string; children: ReactNode; close: () => void; busy?: boolean; variant?: 'create' | 'edit' | 'delete'; icon?: 'chat' | 'office' | 'users' }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => { const dialog = ref.current!; const previous = document.activeElement as HTMLElement | null; dialog.showModal(); return () => { dialog.close(); previous?.focus() } }, [])
   return <dialog className={`design-dialog ${variant}`} ref={ref} aria-labelledby="dialog-title" onCancel={e => { e.preventDefault(); if (!busy) close() }}>
